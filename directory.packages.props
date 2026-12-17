@@ -16,7 +16,7 @@
     </ItemGroup>
     <ItemGroup>
         <PackageVersion Include="GitVersion.Tool" Version="6.8.2"/>
-        <PackageVersion Include="JetBrains.ReSharper.CommandLineTools" Version="2025.2.6.2"/>
+        <PackageVersion Include="JetBrains.ReSharper.CommandLineTools" Version="2025.2.6.3"/>
         <PackageVersion Include="NuGet.CommandLine" Version="6.14.3"/>
         <PackageVersion Include="NuGet.Frameworks" Version="8.0.0"/>
         <PackageVersion Include="Nuke.Common" Version="9.0.4"/>
