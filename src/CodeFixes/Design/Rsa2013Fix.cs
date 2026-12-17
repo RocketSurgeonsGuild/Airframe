@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Options;
@@ -59,7 +60,7 @@ public class Rsa2013Fix : CodeFixProvider
         }
 
         var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        var options = await GetFormattingOptionsAsync(document, text, config, cancellationToken).ConfigureAwait(false);
+        var options = await ChopFormatting.GetFormattingOptionsAsync(document, text, config, cancellationToken).ConfigureAwait(false);
         var newLine = options.GetOption(FormattingOptions.NewLine, LanguageNames.CSharp);
         var operatorsAtEnd = config.TryGetValue("dotnet_style_operator_placement_when_wrapping", out var placement)
                          && placement.Split(':')[0].Trim() == "end_of_line";
@@ -103,7 +104,7 @@ public class Rsa2013Fix : CodeFixProvider
                .ToArray();
             if (targets.Length == 0)
             {
-                return document;
+                return await CompleteAsync(document, root, wrapped, options, cancellationToken).ConfigureAwait(false);
             }
 
             // Keep every existing trivia, including comma comments, block comments and directives.
@@ -113,34 +114,12 @@ public class Rsa2013Fix : CodeFixProvider
             var existingLineStarts = LineChopper.ExistingLineStarts(targets, text, eligible);
             root = root.ReplaceTokens(targets.Concat(existingLineStarts).Distinct(), (original, rewritten) =>
             {
-                var indent = SyntaxFactory.Whitespace(ContinuationIndent(text, LineChopper.IndentationAnchor(original), options));
-                var trivia = rewritten.LeadingTrivia;
-                if (targets.Contains(original))
-                {
-                    trivia = trivia.Insert(0, indent).Insert(0, SyntaxFactory.EndOfLine(newLine));
-                }
-                else
-                {
-                    // The first item may already be on a new line. Align it with the items
-                    // being chopped, retaining all intervening comments and existing breaks.
-                    var index = 0;
-                    for (var i = 0; i < trivia.Count; i++)
-                    {
-                        if (trivia[i].IsKind(SyntaxKind.EndOfLineTrivia))
-                        {
-                            index = i + 1;
-                        }
-                    }
+                var indent = ChopFormatting.ContinuationIndent(text, LineChopper.IndentationAnchor(original), options);
 
-                    if (index < trivia.Count && trivia[index].IsKind(SyntaxKind.WhitespaceTrivia))
-                    {
-                        trivia = trivia.RemoveAt(index);
-                    }
-
-                    trivia = trivia.Insert(index, indent);
-                }
-
-                return rewritten.WithLeadingTrivia(trivia).WithAdditionalAnnotations(wrapped, breaks);
+                // The first item may already be on a new line. Align it with the items being
+                // chopped, retaining all intervening comments and existing breaks.
+                return (targets.Contains(original) ? ChopFormatting.Break(rewritten, indent, newLine) : ChopFormatting.Realign(rewritten, indent))
+                   .WithAdditionalAnnotations(wrapped, breaks);
             });
             var spans = root.GetAnnotatedTokens(breaks)
                .Select(LineChopper.FormattingSpan);
@@ -148,72 +127,60 @@ public class Rsa2013Fix : CodeFixProvider
         }
     }
 
-    private static async Task<OptionSet> GetFormattingOptionsAsync(
+    // Finish what the wrap started: a chopped list's nested lists and a chain with a multi-argument
+    // call take RSA2017's complete layout in the same action, unless RSA2017 is switched off.
+    private static async Task<Document> CompleteAsync(
         Document document,
-        SourceText text,
-        AnalyzerConfigOptions config,
+        SyntaxNode root,
+        SyntaxAnnotation wrapped,
+        OptionSet options,
         CancellationToken cancellationToken)
     {
-        OptionSet options = await document.GetOptionsAsync(cancellationToken).ConfigureAwait(false);
-
-        // The public Roslyn option adapter does not resolve indent_size=tab in every host.
-        // Resolve that EditorConfig relationship explicitly rather than retaining its default 4.
-        if (config.TryGetValue("tab_width", out var width) && int.TryParse(width, out var tabWidth) && tabWidth > 0)
+        if (await IsSuppressedAsync(document, root.SyntaxTree, RSA2017.Id, cancellationToken).ConfigureAwait(false))
         {
-            options = options.WithChangedOption(FormattingOptions.TabSize, LanguageNames.CSharp, tabWidth);
+            return document;
         }
 
-        if (config.TryGetValue("indent_size", out var size))
+        var scopes = root.GetAnnotatedTokens(wrapped).Select(CompletionScope).Distinct().ToArray();
+        if (scopes.Length == 0)
         {
-            if (string.Equals(size, "tab", StringComparison.OrdinalIgnoreCase))
-            {
-                options = options.WithChangedOption(
-                    FormattingOptions.IndentationSize,
-                    LanguageNames.CSharp,
-                    options.GetOption(FormattingOptions.TabSize, LanguageNames.CSharp));
-            }
-            else if (int.TryParse(size, out var indentationSize) && indentationSize > 0)
-            {
-                options = options.WithChangedOption(FormattingOptions.IndentationSize, LanguageNames.CSharp, indentationSize);
-            }
+            return document;
         }
 
-        // With no explicit EOL policy, preserve the document's convention on every platform.
-        var newLine = config.TryGetValue("end_of_line", out var ending)
-            ? ending.ToLowerInvariant() switch { "crlf" => "\r\n", "cr" => "\r", "lf" => "\n", _ => options.GetOption(FormattingOptions.NewLine, LanguageNames.CSharp) }
-            : text.Lines.Where(line => line.EndIncludingLineBreak > line.End)
-                  .Select(line => text.ToString(TextSpan.FromBounds(line.End, line.EndIncludingLineBreak)))
-                  .FirstOrDefault() ?? options.GetOption(FormattingOptions.NewLine, LanguageNames.CSharp);
-        options = options.WithChangedOption(FormattingOptions.NewLine, LanguageNames.CSharp, newLine);
-        return options;
+        var scope = new SyntaxAnnotation();
+        root = root.ReplaceNodes(scopes, (original, rewritten) => rewritten.WithAdditionalAnnotations(scope));
+        return await Rsa2017Fix.CompleteAsync(document.WithSyntaxRoot(root), scope, options, cancellationToken).ConfigureAwait(false);
     }
 
-    private static string ContinuationIndent(SourceText text, int position, OptionSet options)
+    // The wrapped construct, widened to the fluent chain it belongs to so the chain's dots and
+    // arguments are completed together.
+    private static SyntaxNode CompletionScope(SyntaxToken token)
     {
-        var tabSize = options.GetOption(FormattingOptions.TabSize, LanguageNames.CSharp);
-        var indentationSize = options.GetOption(FormattingOptions.IndentationSize, LanguageNames.CSharp);
-        var line = text.Lines.GetLineFromPosition(position);
-        var column = 0;
-        for (var index = line.Start; index < line.End; index++)
+        var node = LineChopper.Construct(token);
+        if (node is BaseArgumentListSyntax && node.Parent is InvocationExpressionSyntax invocation)
         {
-            if (text[index] == '\t')
-            {
-                column += tabSize - (column % tabSize);
-            }
-            else if (text[index] == ' ')
-            {
-                column++;
-            }
-            else
-            {
-                break;
-            }
+            node = invocation;
         }
 
-        column += indentationSize;
-        return options.GetOption(FormattingOptions.UseTabs, LanguageNames.CSharp)
-            ? new string('\t', column / tabSize) + new string(' ', column % tabSize)
-            : new string(' ', column);
+        while ((node.Parent is MemberAccessExpressionSyntax member && member.Expression == node)
+               || (node.Parent is InvocationExpressionSyntax call && call.Expression == node))
+        {
+            node = node.Parent;
+        }
+
+        return node;
+    }
+
+    // dotnet_diagnostic severities reach the compilation's tree options, not the analyzer options.
+    private static async Task<bool> IsSuppressedAsync(Document document, SyntaxTree tree, string id, CancellationToken cancellationToken)
+    {
+        var options = (await document.Project.GetCompilationAsync(cancellationToken).ConfigureAwait(false))?.Options ?? document.Project.CompilationOptions;
+        if (options?.SyntaxTreeOptionsProvider is { } provider && provider.TryGetDiagnosticValue(tree, id, cancellationToken, out var report))
+        {
+            return report == ReportDiagnostic.Suppress;
+        }
+
+        return options?.SpecificDiagnosticOptions.TryGetValue(id, out report) == true && report == ReportDiagnostic.Suppress;
     }
 
     private const string Title = "Chop line";

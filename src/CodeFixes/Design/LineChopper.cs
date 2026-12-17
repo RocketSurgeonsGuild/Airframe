@@ -48,7 +48,7 @@ internal static class LineChopper
     /// </summary>
     internal static TextSpan FormattingSpan(SyntaxToken token)
     {
-        var node = token.Parent!.AncestorsAndSelf().First(candidate => Boundaries(candidate, operatorsAtEnd: false).Any());
+        var node = Construct(token);
         if (node is SwitchExpressionArmSyntax && node.Parent is SwitchExpressionSyntax expression)
         {
             node = expression;
@@ -60,6 +60,11 @@ internal static class LineChopper
         var end = node is BaseParameterListSyntax && next.IsKind(SyntaxKind.OpenBraceToken) ? next.Span.End : node.Span.End;
         return TextSpan.FromBounds(Math.Min(node.SpanStart, token.GetPreviousToken().SpanStart), end);
     }
+
+    /// <summary>Gets the nearest construct that offers a wrapping boundary at or around <paramref name="token"/>.</summary>
+    internal static SyntaxNode Construct(SyntaxToken token) =>
+        token.Parent!.AncestorsAndSelf().FirstOrDefault(candidate => Boundaries(candidate, operatorsAtEnd: false).Any())
+        ?? token.Parent!;
 
     /// <summary>
     /// Indent list items from their opening delimiter, including when earlier items already
