@@ -103,8 +103,12 @@ public class Rsa2013PackageTests(ITestOutputHelper output)
                     }
                 }
 
-                fixedSources[0].Should().Contain(newLine + (useTabs ? "\t\t" : "    ") + "Enumerable.Range");
-                await RunAsync(directory, "format", "Consumer.csproj", "--no-restore", "--diagnostics", "RSA2013", "--verify-no-changes");
+                // Range(0, 10) takes two arguments, so RSA2017's chain layout completes the wrap.
+                var level = useTabs ? "\t" : "  ";
+                fixedSources[0].Should().Contain(newLine + level + level + "Enumerable" + newLine
+                    + level + level + level + ".Range(" + newLine
+                    + level + level + level + level + "0," + newLine);
+                await RunAsync(directory, "format", "Consumer.csproj", "--no-restore", "--diagnostics", "RSA2013", "RSA2017", "--verify-no-changes");
                 for (var index = 0; index < sources.Length; index++)
                 {
                     (await File.ReadAllTextAsync(Path.Combine(directory, $"Example{index}.cs"))).Should().Be(fixedSources[index]);

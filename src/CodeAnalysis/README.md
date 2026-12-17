@@ -59,6 +59,7 @@ dotnet_diagnostic.RSA2013.severity = warning      # Line exceeds the maximum len
 dotnet_diagnostic.RSA2014.severity = warning      # Provide a summary for public abstractions
 dotnet_diagnostic.RSA2015.severity = warning      # Provide <inheritdoc/> on members that implement or override an abstraction
 dotnet_diagnostic.RSA2016.severity = warning      # Remove redundant type alias
+dotnet_diagnostic.RSA2017.severity = warning      # Chop the construct completely
 
 # RSA3XXX — Performance
 dotnet_diagnostic.RSA3001.severity = warning      # Subscription not disposed; consider DisposeWith
@@ -138,6 +139,7 @@ author could satisfy.
 | RSA2012 | Conditional compilation should not span member declarations | none                | none     |
 | RSA2013 | Line exceeds the maximum length                             | none                | yes      |
 | RSA2016 | Remove redundant type alias                                 | none                | yes      |
+| RSA2017 | Chop the construct completely                               | none                | yes      |
 
 RSA2008 accepts types that share a name, so `IListener` beside `IListener<T>` is not a violation.
 RSA2009 accepts a generic arity or a partial suffix, so `Thing{T}.cs`, ``Thing`1.cs`` and
@@ -230,6 +232,28 @@ and it is why RSA2013 is worth having rather than leaving the margin to the form
 fix, including Fix All through `dotnet format`. The fix stops when affected lines fit or no
 supported break remains. Unbreakable literals and identifiers can still exceed the margin;
 their text is never split or rewritten. A second formatting run makes no further wrapping changes.
+
+### RSA2017 and complete chops
+
+RSA2013 only sees length, so a list chopped half way, or a fluent chain that still fits the margin,
+passes it. [RSA2017](docs/RSA2017.md) checks the shape instead, whatever `max_line_length` says:
+
+- once a list is chopped, every item gets its own line, and a list of two or more items directly
+  inside it is chopped too;
+- a chain of two or more calls with any call of two or more arguments puts every call on its own
+  line, the first included, and chops those arguments.
+
+```csharp
+resolver
+    .Resolve(
+        Arg.Any<ResolvedConfigPath>(),
+        Arg.Any<EventStoreAccess>(),
+        Arg.Any<CancellationToken>())
+    .Returns(resolution.Value);
+```
+
+RSA2013's chop line finishes the constructs it wraps the same way in one action. Set
+`dotnet_diagnostic.RSA2017.severity = none` to keep Rider's "chop if long" behavior instead.
 
 ### Using the ordering fix as a formatter
 
