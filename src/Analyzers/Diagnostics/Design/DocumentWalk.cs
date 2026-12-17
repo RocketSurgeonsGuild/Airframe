@@ -109,7 +109,7 @@ internal static class DocumentWalk
             ? (IReadOnlyList<MemberDeclarationSyntax>)[]
             : Abstractions
                .FindImplementers(compilationUnit, context.SemanticModel)
-               .Where(member => !Abstractions.HasInheritdoc(member))
+               .Where(member => !Abstractions.HasInheritdoc(member) && !Abstractions.HasSummary(member))
                .ToList();
 
         return new Result(topLevelTypes, regions, inaccessibleMembers, overlongLines, limit, undocumentedAbstractions, undocumentedImplementers);
@@ -204,7 +204,7 @@ internal static class DocumentWalk
         /// <summary>Gets interfaces, abstract types, and their abstract/interface members that have no XML documentation summary. RSA2014.</summary>
         public IReadOnlyList<MemberDeclarationSyntax> UndocumentedAbstractions { get; }
 
-        /// <summary>Gets members that implement an interface member or override an abstract member and have no <c>&lt;inheritdoc/&gt;</c>. RSA2015.</summary>
+        /// <summary>Gets members that implement an interface member or override an abstract member and have neither <c>&lt;inheritdoc/&gt;</c> nor a summary of their own. RSA2015.</summary>
         public IReadOnlyList<MemberDeclarationSyntax> UndocumentedImplementers { get; }
     }
 }

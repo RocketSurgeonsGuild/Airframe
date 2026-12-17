@@ -7,7 +7,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input0.cs: (9,31)-(9,35),
-        Description: A member that implements an interface member or overrides an abstract member restates a contract documented once at its source, so it points back there with <inheritdoc/> instead of duplicating or omitting the documentation.,
+        Description: A member that implements an interface member or overrides an abstract member fulfils a contract documented at its source, so it is never left undocumented: it points back there with <inheritdoc/>, or carries a <summary> of its own.,
         MessageFormat: '{0}' implements or overrides a documented member; add <inheritdoc/>,
         Message: 'Read()' implements or overrides a documented member; add <inheritdoc/>,
         Category: Design
@@ -39,7 +39,7 @@
           Severity: Warning,
           WarningLevel: 1,
           Location: Input0.cs: (9,31)-(9,35),
-          Description: A member that implements an interface member or overrides an abstract member restates a contract documented once at its source, so it points back there with <inheritdoc/> instead of duplicating or omitting the documentation.,
+          Description: A member that implements an interface member or overrides an abstract member fulfils a contract documented at its source, so it is never left undocumented: it points back there with <inheritdoc/>, or carries a <summary> of its own.,
           MessageFormat: '{0}' implements or overrides a documented member; add <inheritdoc/>,
           Message: 'Read()' implements or overrides a documented member; add <inheritdoc/>,
           Category: Design

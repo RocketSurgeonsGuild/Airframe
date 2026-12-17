@@ -16,6 +16,10 @@ public class Rsa2015Tests
     [InlineData(NonImplementingMember)]
     [InlineData(ReabstractedOverride)]
     [InlineData(InheritedImplementationOnDerivedType)]
+    [InlineData(ImplicitInterfaceImplementationWithSummary)]
+    [InlineData(ExplicitInterfaceImplementationWithSummary)]
+    [InlineData(AbstractOverrideWithSummary)]
+    [InlineData(ImplementationWithSummaryAndParams)]
     public async Task GivenCorrect_WhenAnalyze_ThenNoDiagnosticsReported(string source)
     {
         // Given, When
@@ -36,6 +40,8 @@ public class Rsa2015Tests
     [InlineData(ImplicitInterfaceImplementationWithoutInheritdoc)]
     [InlineData(ExplicitInterfaceImplementationWithoutInheritdoc)]
     [InlineData(AbstractOverrideWithoutInheritdoc)]
+    [InlineData(ImplementationWithEmptySummary)]
+    [InlineData(ImplementationWithRemarksOnly)]
     public async Task GivenIncorrect_WhenAnalyze_ThenDiagnosticsReported(string source)
     {
         // Given, When
@@ -224,6 +230,123 @@ public class Rsa2015Tests
             public class Reader : ReaderBase
             {
                 public string Describe() => "reader";
+            }
+        }
+        """;
+
+    /// <summary>
+    /// The issue #423 repro: an interface implementation with its own summary is documented, so
+    /// RSA2015 does not ask for <c>&lt;inheritdoc/&gt;</c> in its place.
+    /// </summary>
+    // lang=csharp
+    internal const string ImplicitInterfaceImplementationWithSummary =
+        """
+        using System;
+
+        namespace Sample
+        {
+            public readonly struct AbsolutePath : IEquatable<AbsolutePath>
+            {
+                /// <summary>Compares the paths' texts ordinally.</summary>
+                public bool Equals(AbsolutePath other) => true;
+            }
+        }
+        """;
+
+    // lang=csharp
+    internal const string ExplicitInterfaceImplementationWithSummary =
+        """
+        namespace Sample
+        {
+            public interface IReader
+            {
+                string Read(string key);
+            }
+
+            public class Reader : IReader
+            {
+                /// <summary>Echoes the key back.</summary>
+                string IReader.Read(string key) => key;
+            }
+        }
+        """;
+
+    // lang=csharp
+    internal const string AbstractOverrideWithSummary =
+        """
+        namespace Sample
+        {
+            public abstract class ReaderBase
+            {
+                public abstract string Read(string key);
+            }
+
+            public class Reader : ReaderBase
+            {
+                /// <summary>Echoes the key back.</summary>
+                public override string Read(string key) => key;
+            }
+        }
+        """;
+
+    // lang=csharp
+    internal const string ImplementationWithSummaryAndParams =
+        """
+        namespace Sample
+        {
+            public interface IInterceptor
+            {
+                void Intercept(string context, string settings);
+            }
+
+            public sealed class FailureInterceptor : IInterceptor
+            {
+                /// <summary>Records the name of the command about to run.</summary>
+                /// <param name="context">The command's context.</param>
+                /// <param name="settings">The command's bound settings.</param>
+                public void Intercept(string context, string settings) { }
+            }
+        }
+        """;
+
+    /// <summary>
+    /// An empty summary documents nothing, so the member is still reported.
+    /// </summary>
+    // lang=csharp
+    internal const string ImplementationWithEmptySummary =
+        """
+        namespace Sample
+        {
+            public interface IReader
+            {
+                string Read(string key);
+            }
+
+            public class Reader : IReader
+            {
+                /// <summary></summary>
+                public string Read(string key) => key;
+            }
+        }
+        """;
+
+    /// <summary>
+    /// A documentation comment with no summary, only remarks, is still reported.
+    /// </summary>
+    // lang=csharp
+    internal const string ImplementationWithRemarksOnly =
+        """
+        namespace Sample
+        {
+            public interface IReader
+            {
+                string Read(string key);
+            }
+
+            public class Reader : IReader
+            {
+                /// <remarks>Echoes the key back.</remarks>
+                public string Read(string key) => key;
             }
         }
         """;

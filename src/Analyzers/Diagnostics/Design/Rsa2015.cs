@@ -14,7 +14,8 @@ namespace Rocket.Surgery.Airframe.Analyzers.Diagnostics.Design;
 /// member, whichever type directly declares that member; inheriting an implementation from a base
 /// class does not itself require an <c>&lt;inheritdoc/&gt;</c> at the derived class. A member that
 /// is itself abstract, re-declaring the contract rather than fulfilling it, is excluded; RSA2014
-/// owns documenting that one instead.
+/// owns documenting that one instead. A member is satisfied by any documentation of its own: an
+/// <c>&lt;inheritdoc/&gt;</c> or a non-empty <c>&lt;summary&gt;</c>.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class Rsa2015 : Rsa2000

@@ -31,7 +31,7 @@ internal static class Abstractions
 
     /// <summary>
     /// Determines whether <paramref name="node"/> carries a documentation comment with a
-    /// non-empty <c>&lt;summary&gt;</c>. RSA2014.
+    /// non-empty <c>&lt;summary&gt;</c>. RSA2014, RSA2015.
     /// </summary>
     /// <param name="node">The node.</param>
     /// <returns>A value indicating whether the node has a summary.</returns>
@@ -60,7 +60,7 @@ internal static class Abstractions
     /// </summary>
     /// <param name="compilationUnit">The compilation unit to walk.</param>
     /// <param name="semanticModel">The semantic model for the compilation unit's syntax tree.</param>
-    /// <returns>The member declarations requiring <c>&lt;inheritdoc/&gt;</c>.</returns>
+    /// <returns>The member declarations RSA2015 checks for documentation.</returns>
     public static IEnumerable<MemberDeclarationSyntax> FindImplementers(CompilationUnitSyntax compilationUnit, SemanticModel semanticModel)
     {
         foreach (var type in compilationUnit.DescendantNodes().OfType<TypeDeclarationSyntax>())
