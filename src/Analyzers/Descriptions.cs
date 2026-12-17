@@ -304,6 +304,16 @@ internal static class Descriptions
         description: "A same-name type alias is unnecessary when every reference still binds to the same type without it.",
         helpLinkUri: "https://github.com/RocketSurgeonsGuild/Airframe/blob/main/src/CodeAnalysis/docs/RSA2016.md");
 
+    public static readonly DiagnosticDescriptor RSA2017 = new(
+        id: "RSA2017",
+        title: "Chop the construct completely",
+        messageFormat: "Chop this {0} completely: put each item on its own line",
+        nameof(Design),
+        defaultSeverity: Warning,
+        isEnabledByDefault: true,
+        description: "Once a list is chopped, every item goes on its own line and any list of two or more items directly inside it is chopped too. A fluent chain with a call of two or more arguments puts every call on its own line and chops those arguments. The rule is independent of max_line_length.",
+        helpLinkUri: "https://github.com/RocketSurgeonsGuild/Airframe/blob/main/src/CodeAnalysis/docs/RSA2017.md");
+
     public static readonly DiagnosticDescriptor RSA3001 =
         new(
             "RSA3001",
