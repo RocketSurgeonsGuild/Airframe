@@ -346,12 +346,13 @@ public class Reader : IReader
 }
 ```
 
-**Inheriting an implementation from a base class does not itself require `<inheritdoc/>` at the
-derived class** — only the type that actually writes the member out needs the tag. A member that
-is itself `abstract`, re-declaring the contract rather than fulfilling it, is excluded; RSA2014
-owns documenting that one instead. RSA2015 does not currently check an event declared with the
-field-like `event Handler Changed;` shorthand; declare it with `event Handler Changed { add; remove; }`
-if it implements an interface event and needs the check.
+**A member's own `<summary>` satisfies the rule as well as `<inheritdoc/>` does**; only an
+undocumented member is reported. **Inheriting an implementation from a base class does not itself
+require documentation at the derived class** — only the type that actually writes the member out
+needs it. A member that is itself `abstract`, re-declaring the contract rather than fulfilling it,
+is excluded; RSA2014 owns documenting that one instead. RSA2015 does not currently check an event
+declared with the field-like `event Handler Changed;` shorthand; declare it with
+`event Handler Changed { add; remove; }` if it implements an interface event and needs the check.
 
 See [RSA2014](docs/RSA2014.md) and [RSA2015](docs/RSA2015.md) in the per-rule reference for the
 full cause/fix/suppress writeup.

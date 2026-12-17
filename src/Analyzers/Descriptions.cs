@@ -292,7 +292,7 @@ internal static class Descriptions
         nameof(Design),
         defaultSeverity: Warning,
         isEnabledByDefault: true,
-        description: "A member that implements an interface member or overrides an abstract member restates a contract documented once at its source, so it points back there with <inheritdoc/> instead of duplicating or omitting the documentation.");
+        description: "A member that implements an interface member or overrides an abstract member fulfils a contract documented at its source, so it is never left undocumented: it points back there with <inheritdoc/>, or carries a <summary> of its own.");
 
     public static readonly DiagnosticDescriptor RSA2016 = new(
         id: "RSA2016",
