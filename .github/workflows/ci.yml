@@ -83,7 +83,7 @@ jobs:
         run: |
           dotnet .build/bin/Debug/.build.dll --target GitHubActions --skip Restore Build Test Pack
       - name: 🚀 Publish Coverage
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           name: 'actions-${{ matrix.os }}'
       - name: 🏺 Publish logs
