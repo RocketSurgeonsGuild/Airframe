@@ -15,7 +15,7 @@
           "commands": ["nuke"]
       },
       "husky": {
-          "version": "0.9.1",
+          "version": "0.9.2",
           "commands": ["husky"],
           "rollForward": true
       },
